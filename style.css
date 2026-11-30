@@ -874,7 +874,7 @@ a {
 
 /* =================================
    PWA INSTALL BUTTON (Mengambang)
-   Animasi: biru ↔ merah berjalan + shimmer putih + glow bergantian
+   Animasi: hijau gelap ↔ hijau terang berjalan + shimmer putih + glow bergantian
    ================================= */
 
 .pwa-install-btn {
@@ -888,17 +888,17 @@ a {
   border-radius: 30px;
 
   /* Layer 1 (atas): shimmer putih transparan menyapu
-     Layer 2 (bawah): gradient biru ↔ merah yang berjalan */
+     Layer 2 (bawah): gradient hijau gelap ↔ hijau terang yang berjalan */
   background-image:
     linear-gradient(90deg,
       transparent 0%,
       rgba(255,255,255,0.45) 50%,
       transparent 100%),
     linear-gradient(90deg,
-      #1e40af 0%,
-      #dc2626 50%,
-      #1e40af 100%)
-   background-size: 50% 100%, 200% 100%;
+      #15803d 0%,
+      #22c55e 50%,
+      #15803d 100%);
+  background-size: 50% 100%, 200% 100%;
   background-position: -50% 0, 0% 0;
   background-repeat: no-repeat, no-repeat;
 
@@ -909,7 +909,7 @@ a {
   letter-spacing: .5px;
   text-shadow: 0 1px 3px rgba(0,0,0,0.5);
   cursor: pointer;
-  box-shadow: 0 8px 25px rgba(30,64,175,0.5), 0 2px 8px rgba(0,0,0,.15);
+  box-shadow: 0 8px 25px rgba(21,128,61,0.5), 0 2px 8px rgba(0,0,0,.15);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -925,7 +925,7 @@ a {
 
 .pwa-install-btn:hover {
   transform: translateX(-50%) translateY(-3px);
-  box-shadow: 0 12px 35px rgba(30,64,175,0.7), 0 4px 12px rgba(0,0,0,.25);
+  box-shadow: 0 12px 35px rgba(21,128,61,0.7), 0 4px 12px rgba(0,0,0,.25);
 }
 
 .pwa-install-btn:active {
@@ -951,13 +951,13 @@ a {
   }
 }
 
-/* Animasi 2: glow bergantian biru ↔ merah */
+/* Animasi 2: glow bergantian hijau gelap ↔ hijau terang */
 @keyframes pwa-glow {
   0%, 100% {
-    box-shadow: 0 8px 25px rgba(30,64,175,0.65), 0 2px 8px rgba(0,0,0,.15);
+    box-shadow: 0 8px 25px rgba(21,128,61,0.65), 0 2px 8px rgba(0,0,0,.15);
   }
   50% {
-    box-shadow: 0 8px 25px rgba(220,38,38,0.65), 0 2px 8px rgba(0,0,0,.15);
+    box-shadow: 0 8px 25px rgba(34,197,94,0.65), 0 2px 8px rgba(0,0,0,.15);
   }
 }
 
