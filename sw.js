@@ -10,7 +10,7 @@
    - Foto base64 di RTDB → tidak di-cache (dynamic)
    ========================================================== */
 
-const CACHE_NAME = "bingkai-family-v23";
+const CACHE_NAME = "bingkai-family-v24";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
