@@ -2,11 +2,11 @@
    BINGKAI FAMILY - ALBUM (DUAL MODE)
    ----------------------------------------------------------
    File ini dipakai di 2 halaman:
-   1. index.html → #albumGrid → load 6 foto terbaru (preview)
-   2. album.html → #albumMasonry → load semua foto + lightbox + search
+   1. index.html → #albumGrid → load 1 foto terbaru (preview)
+   2. album.html → #albumMasonry → load SEMUA foto + lightbox + search
 
    Otomatis detect halaman berdasarkan element yang ada.
-   Foto selalu diurutkan: terbaru di atas (reverse chronological).
+   Foto selalu diurutkan: terbaru di atas (sort di JS, bukan RTDB).
    ========================================================== */
 
 import { initializeApp } from
@@ -14,10 +14,7 @@ import { initializeApp } from
 import {
   getDatabase,
   ref,
-  get,
-  query,
-  orderByChild,
-  limitToLast
+  get
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./firebase-config.js";
@@ -37,17 +34,54 @@ const albumSearch = document.getElementById("albumSearch");   // album.html
 const albumStats = document.getElementById("albumStats");     // album.html
 
 if (albumGrid) {
-  // Mode 1: Preview di beranda (index.html)
+  // Mode 1: Preview di beranda (index.html) — 1 foto terbaru saja
   console.log("[Album] Mode: beranda preview (#albumGrid)");
   loadAlbumPreview();
 } else if (albumMasonry) {
-  // Mode 2: Full gallery (album.html)
+  // Mode 2: Full gallery (album.html) — semua foto
   console.log("[Album] Mode: full gallery (#albumMasonry)");
   loadFullAlbum();
 }
 
 // =========================================================
-// MODE 1: PREVIEW DI BERANDA (6 foto terbaru)
+// UTIL: Ambil semua foto dari RTDB, sort di JS
+// =========================================================
+
+/**
+ * Ambil semua foto dari RTDB tanpa query complex (tidak pakai
+ * orderByChild/limitToLast yang bisa timeout untuk data besar).
+ * Sort by createdAt descending (terbaru di atas) di JavaScript.
+ */
+async function fetchAllPhotos() {
+  const snap = await get(ref(db, "photos"));
+  if (!snap.exists()) return [];
+
+  const photos = [];
+  snap.forEach((child) => {
+    const val = child.val();
+    if (val) {
+      // Pastikan ada createdAt untuk sorting
+      if (!val.createdAt) val.createdAt = 0;
+      photos.push(val);
+    }
+  });
+
+  // Sort: terbaru di atas (descending by createdAt)
+  photos.sort((a, b) => {
+    const ta = a.createdAt || 0;
+    const tb = b.createdAt || 0;
+    if (typeof ta === "number" && typeof tb === "number") {
+      return tb - ta;
+    }
+    // Fallback: string comparison
+    return String(tb).localeCompare(String(ta));
+  });
+
+  return photos;
+}
+
+// =========================================================
+// MODE 1: PREVIEW DI BERANDA (1 foto terbaru saja)
 // =========================================================
 
 async function loadAlbumPreview() {
@@ -56,17 +90,11 @@ async function loadAlbumPreview() {
   albumGrid.innerHTML = '<div class="album-empty">Memuat foto keluarga...</div>';
 
   try {
-    console.log("[Album] Mengirim query 6 foto terbaru...");
+    console.log("[Album] Mengambil 1 foto terbaru untuk preview beranda...");
 
-    const photosRef = query(
-      ref(db, "photos"),
-      orderByChild("createdAt"),
-      limitToLast(6) // 6 foto terbaru
-    );
+    const allPhotos = await fetchAllPhotos();
 
-    const snapshot = await get(photosRef);
-
-    if (!snapshot.exists()) {
+    if (allPhotos.length === 0) {
       albumGrid.innerHTML =
         '<div class="album-empty">' +
         'Belum ada foto. <a href="login.html" style="color:var(--gold);font-weight:600">' +
@@ -74,21 +102,14 @@ async function loadAlbumPreview() {
       return;
     }
 
-    // Collect + reverse (terbaru di atas)
-    const photos = [];
-    snapshot.forEach((child) => {
-      photos.push(child.val());
-    });
-    photos.reverse();
+    // Ambil hanya 1 foto terbaru
+    const latestPhoto = allPhotos[0];
+    console.log("[Album] Preview dimuat: 1 foto terbaru");
 
-    console.log("[Album] Preview dimuat:", photos.length, "foto");
-
-    // Render
+    // Render 1 foto saja
     albumGrid.innerHTML = "";
-    photos.forEach((p) => {
-      const photo = createPreviewPhoto(p);
-      albumGrid.appendChild(photo);
-    });
+    const photo = createPreviewPhoto(latestPhoto);
+    albumGrid.appendChild(photo);
   } catch (err) {
     console.error("[Album] Error preview:", err);
     albumGrid.innerHTML =
@@ -128,7 +149,6 @@ function createPreviewPhoto(data) {
 
 let allPhotos = [];
 let currentLightboxIdx = 0;
-const PHOTO_LIMIT = 100;
 
 // Lightbox elements (hanya ada di album.html)
 const lightbox = document.getElementById("lightbox");
@@ -142,17 +162,13 @@ async function loadFullAlbum() {
   if (!albumMasonry) return;
 
   try {
-    console.log("[Album] Mengirim query semua foto...");
+    console.log("[Album] Mengambil semua foto untuk full gallery...");
 
-    const photosRef = query(
-      ref(db, "photos"),
-      orderByChild("createdAt"),
-      limitToLast(PHOTO_LIMIT)
-    );
+    allPhotos = await fetchAllPhotos();
 
-    const snap = await get(photosRef);
+    console.log("[Album] Full gallery dimuat:", allPhotos.length, "foto");
 
-    if (!snap.exists()) {
+    if (allPhotos.length === 0) {
       albumMasonry.innerHTML = `
         <div class="feature-empty">
           <p>Belum ada foto di album.</p>
@@ -160,14 +176,6 @@ async function loadFullAlbum() {
         </div>`;
       return;
     }
-
-    allPhotos = [];
-    snap.forEach((child) => {
-      allPhotos.push(child.val());
-    });
-    allPhotos.reverse(); // terbaru di atas
-
-    console.log("[Album] Full gallery dimuat:", allPhotos.length, "foto");
 
     // Update stats
     if (albumStats) {
@@ -181,12 +189,14 @@ async function loadFullAlbum() {
     albumMasonry.innerHTML = `
       <div class="feature-empty">
         <p>Gagal memuat album.</p>
-        <small>${escapeHtml(err.message)}</small>
+        <small>${escapeHtml(friendlyError(err))}</small>
       </div>`;
   }
 }
 
 function renderMasonry() {
+  if (!albumMasonry) return;
+
   const term = (albumSearch && albumSearch.value || "").toLowerCase().trim();
 
   let filtered = allPhotos;
@@ -286,6 +296,9 @@ function friendlyError(err) {
   if (/permission denied/i.test(msg)) {
     return "Permission denied. Periksa Realtime Database Rules.";
   }
+  if (/timeout/i.test(msg)) {
+    return "Timeout. Koneksi lambat atau data terlalu besar.";
+  }
   return msg;
 }
 
@@ -303,14 +316,6 @@ const footerYear = document.getElementById("footerYear");
 if (footerYear) {
   footerYear.textContent =
     "© " + new Date().getFullYear() + " BINGKAI FAMILY. All Rights Reserved.";
-}
-
-// Trigger load saat DOM siap
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => {
-    if (albumGrid) loadAlbumPreview();
-    // album.html mode sudah di-trigger di atas
-  });
 }
 
 console.log("[Album] album.js siap.");
