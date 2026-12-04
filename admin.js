@@ -25,7 +25,11 @@ import { initializeApp } from
 import {
   getAuth,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  updateEmail,
+  updatePassword
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getDatabase,
@@ -536,9 +540,9 @@ async function loadPhotos() {
       photoGrid.innerHTML =
         '<div class="photo-empty">Belum ada foto. Upload foto pertamamu!</div>';
       return;
-    }
+   }
 
-    // Reverse: terbaru di atas
+   // Reverse: terbaru di atas
     const items = [];
     snapshot.forEach((child) => {
       items.push({ id: child.key, ...child.val() });
@@ -958,8 +962,10 @@ function addGenMilestoneRow(milestone) {
       value="${escapeAttr(milestone ? milestone.event : "")}">
     <button type="button" class="btn-remove-row">Hapus Milestone</button>
   `;
-         row.querySelector(".btn-remove-row").addEventListener("click", () => row.remove());
-  genMilestonesContainer.appendChild(row);
+
+  row.querySelector(".btn-remove-row").addEventListener("click", () => row.remove());
+
+genMilestonesContainer.appendChild(row);
 }
 
 // Submit form generasi
@@ -987,7 +993,8 @@ genForm?.addEventListener("submit", async (e) => {
     title: title,
     subtitle: document.getElementById("genSubtitle").value.trim(),
     period: document.getElementById("genPeriod").value.trim(),
-    order: parseInt(document.getElementById("genOrder").value) || 1,
+
+     order: parseInt(document.getElementById("genOrder").value) || 1,
     story: document.getElementById("genStory").value.trim(),
     quote: document.getElementById("genQuote").value.trim(),
     quoteAuthor: document.getElementById("genQuoteAuthor").value.trim(),
@@ -995,7 +1002,7 @@ genForm?.addEventListener("submit", async (e) => {
     milestones: {}
   };
 
-// Kumpulkan members — urutan row di form menentukan order anggota
+  // Kumpulkan members — urutan row di form menentukan order anggota
   let memberOrder = 0;
   genMembersContainer.querySelectorAll(".sub-form-row").forEach((row) => {
     const subId = row.dataset.subId;
@@ -1024,7 +1031,7 @@ genForm?.addEventListener("submit", async (e) => {
     memberOrder++;
   });
 
-  // Kumpulkan milestones
+      // Kumpulkan milestones
   genMilestonesContainer.querySelectorAll(".sub-form-row").forEach((row) => {
     const subId = row.dataset.subId;
     data.milestones[subId] = {
@@ -1134,275 +1141,4 @@ const btnSaveEvent = document.getElementById("btnSaveEvent");
 let editingEventId = null;
 
 btnAddEvent?.addEventListener("click", () => showEventForm(null));
-btnCancelEvent?.addEventListener("click", cancelEventForm);
-btnCancelEvent2?.addEventListener("click", cancelEventForm);
-
-async function loadEvents() {
-  if (!eventList) return;
-  eventList.innerHTML = '<div class="gen-empty">Memuat acara...</div>';
-
-  try {
-    const snap = await get(ref(db, "events"));
-
-    if (!snap.exists()) {
-      eventList.innerHTML =
-        '<div class="gen-empty">Belum ada acara. Klik "+ Tambah Acara" untuk membuat.</div>';
-      return;
-    }
-
-    const events = [];
-    snap.forEach((child) => {
-      events.push({ id: child.key, ...child.val() });
-    });
-
-    // Sort by date
-    events.sort((a, b) => {
-      const da = a.date || "";
-      const db = b.date || "";
-      return da.localeCompare(db);
-    });
-
-    eventList.innerHTML = "";
-    events.forEach((e) => {
-      const card = document.createElement("div");
-      card.className = "gen-list-card";
-      const typeLabel = {
-        birthday: "🎂 Ulang Tahun",
-        anniversary: "💍 Anniversary",
-        reunion: "👨‍👩‍👧‍👦 Reuni",
-        other: "📅 Acara"
-      }[e.type] || "📅 Acara";
-
-      card.innerHTML = `
-        <div class="gen-list-info">
-          <strong>${escapeHtml(e.title || "(tanpa judul)")}</strong>
-          <span>${escapeHtml(e.date || "")} • ${escapeHtml(typeLabel)}</span>
-          <small>${e.yearly ? "Ulang tahunan • " : ""}${escapeHtml(e.description || "")}</small>
-        </div>
-        <div class="gen-list-actions">
-          <button type="button" class="btn-edit">Edit</button>
-          <button type="button" class="btn-delete">Hapus</button>
-        </div>
-      `;
-      card.querySelector(".btn-edit").addEventListener("click", () => showEventForm(e));
-      card.querySelector(".btn-delete").addEventListener("click", () => deleteEvent(e.id, e.title));
-      eventList.appendChild(card);
-    });
-  } catch (err) {
-    console.error("[Events] Load error:", err);
-    eventList.innerHTML =
-      '<div class="gen-empty">Gagal memuat: ' + friendlyDbError(err) + "</div>";
-  }
-}
-
-function showEventForm(event) {
-  if (eventListContainer) eventListContainer.hidden = true;
-  eventFormContainer.hidden = false;
-
-  eventFormTitle.textContent = event ? "Edit Acara" : "Tambah Acara Baru";
-  editingEventId = event ? event.id : null;
-
-  document.getElementById("eventDate").value = event ? (event.date || "") : "";
-  document.getElementById("eventType").value = event ? (event.type || "other") : "other";
-  document.getElementById("eventTitle").value = event ? (event.title || "") : "";
-  document.getElementById("eventDesc").value = event ? (event.description || "") : "";
-  document.getElementById("eventYearly").checked = event ? !!event.yearly : false;
-}
-
-function cancelEventForm() {
-  if (eventListContainer) eventListContainer.hidden = false;
-  eventFormContainer.hidden = true;
-  editingEventId = null;
-}
-
-eventForm?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const data = {
-    date: document.getElementById("eventDate").value,
-    type: document.getElementById("eventType").value,
-    title: document.getElementById("eventTitle").value.trim(),
-    description: document.getElementById("eventDesc").value.trim(),
-    yearly: document.getElementById("eventYearly").checked,
-    createdAt: Date.now()
-  };
-
-  if (!data.date || !data.title) {
-    alert("Tanggal dan judul wajib diisi.");
-    return;
-  }
-
-  btnSaveEvent.disabled = true;
-  btnSaveEvent.textContent = "Menyimpan...";
-
-  try {
-    if (editingEventId) {
-      await set(ref(db, "events/" + editingEventId), data);
-    } else {
-      const newRef = push(ref(db, "events"));
-      await set(newRef, data);
-    }
-    alert("Acara berhasil disimpan!");
-    cancelEventForm();
-    loadEvents();
-  } catch (err) {
-    alert("Gagal menyimpan: " + friendlyDbError(err));
-  } finally {
-    btnSaveEvent.disabled = false;
-    btnSaveEvent.textContent = "Simpan Acara";
-  }
-});
-
-async function deleteEvent(id, title) {
-  if (!confirm('Hapus acara "' + (title || id) + '"?')) return;
-  try {
-    await remove(ref(db, "events/" + id));
-    loadEvents();
-  } catch (err) {
-    alert("Gagal menghapus: " + friendlyDbError(err));
-  }
-}
-
-// =========================================================
-// 12. HISTORY ARTICLES CRUD (Sejarah Keluarga)
-// =========================================================
-
-const articleList = document.getElementById("articleList");
-const articleListContainer = document.querySelector("#tab-sejarah .gen-list-container");
-const articleFormContainer = document.getElementById("articleFormContainer");
-const articleForm = document.getElementById("articleForm");
-const articleFormTitle = document.getElementById("articleFormTitle");
-const btnAddArticle = document.getElementById("btnAddArticle");
-const btnCancelArticle = document.getElementById("btnCancelArticle");
-const btnCancelArticle2 = document.getElementById("btnCancelArticle2");
-const btnSaveArticle = document.getElementById("btnSaveArticle");
-
-let editingArticleId = null;
-
-btnAddArticle?.addEventListener("click", () => showArticleForm(null));
-btnCancelArticle?.addEventListener("click", cancelArticleForm);
-btnCancelArticle2?.addEventListener("click", cancelArticleForm);
-
-async function loadArticles() {
-  if (!articleList) return;
-  articleList.innerHTML = '<div class="gen-empty">Memuat artikel...</div>';
-
-  try {
-    const snap = await get(ref(db, "history"));
-
-    if (!snap.exists()) {
-      articleList.innerHTML =
-        '<div class="gen-empty">Belum ada artikel. Klik "+ Tambah Artikel" untuk membuat.</div>';
-      return;
-    }
-
-    const articles = [];
-    snap.forEach((child) => {
-      articles.push({ id: child.key, ...child.val() });
-    });
-
-    articles.sort((a, b) => {
-      const ta = a.createdAt || 0;
-      const tb = b.createdAt || 0;
-      return tb - ta;
-    });
-
-    articleList.innerHTML = "";
-    articles.forEach((a) => {
-      const card = document.createElement("div");
-      card.className = "gen-list-card";
-      const dateStr = a.createdAt
-        ? new Date(a.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
-        : "";
-
-      card.innerHTML = `
-        <div class="gen-list-info">
-          <strong>${escapeHtml(a.title || "(tanpa judul)")}</strong>
-          ${a.category ? `<span>${escapeHtml(a.category)}</span>` : ""}
-          <small>${escapeHtml(dateStr)} • ${escapeHtml(a.excerpt || "").slice(0, 60)}${(a.excerpt || "").length > 60 ? "..." : ""}</small>
-        </div>
-        <div class="gen-list-actions">
-          <button type="button" class="btn-edit">Edit</button>
-          <button type="button" class="btn-delete">Hapus</button>
-        </div>
-      `;
-      card.querySelector(".btn-edit").addEventListener("click", () => showArticleForm(a));
-      card.querySelector(".btn-delete").addEventListener("click", () => deleteArticle(a.id, a.title));
-      articleList.appendChild(card);
-    });
-  } catch (err) {
-    console.error("[Articles] Load error:", err);
-    articleList.innerHTML =
-      '<div class="gen-empty">Gagal memuat: ' + friendlyDbError(err) + "</div>";
-  }
-}
-
-function showArticleForm(article) {
-  if (articleListContainer) articleListContainer.hidden = true;
-  articleFormContainer.hidden = false;
-
-  articleFormTitle.textContent = article ? "Edit Artikel" : "Tambah Artikel Baru";
-  editingArticleId = article ? article.id : null;
-
-  document.getElementById("articleTitle").value = article ? (article.title || "") : "";
-  document.getElementById("articleCategory").value = article ? (article.category || "asal-usul") : "asal-usul";
-  document.getElementById("articleExcerpt").value = article ? (article.excerpt || "") : "";
-  document.getElementById("articleBody").value = article ? (article.body || "") : "";
-}
-
-function cancelArticleForm() {
-  if (articleListContainer) articleListContainer.hidden = false;
-  articleFormContainer.hidden = true;
-  editingArticleId = null;
-}
-
-articleForm?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const user = auth.currentUser;
-  const data = {
-    title: document.getElementById("articleTitle").value.trim(),
-    category: document.getElementById("articleCategory").value,
-    excerpt: document.getElementById("articleExcerpt").value.trim(),
-    body: document.getElementById("articleBody").value.trim(),
-    author: user ? user.email : "admin",
-    createdAt: Date.now()
-  };
-
-  if (!data.title || !data.body) {
-    alert("Judul dan isi artikel wajib diisi.");
-    return;
-  }
-
-  btnSaveArticle.disabled = true;
-  btnSaveArticle.textContent = "Menyimpan...";
-
-  try {
-    if (editingArticleId) {
-      await set(ref(db, "history/" + editingArticleId), data);
-    } else {
-      const newRef = push(ref(db, "history"));
-      await set(newRef, data);
-    }
-    alert("Artikel berhasil disimpan!");
-    cancelArticleForm();
-    loadArticles();
-  } catch (err) {
-    alert("Gagal menyimpan: " + friendlyDbError(err));
-  } finally {
-    btnSaveArticle.disabled = false;
-    btnSaveArticle.textContent = "Simpan Artikel";
-  }
-});
-
-async function deleteArticle(id, title) {
-  if (!confirm('Hapus artikel "' + (title || id) + '"?')) return;
-  try {
-    await remove(ref(db, "history/" + id));
-    loadArticles();
-  } catch (err) {
-    alert("Gagal menghapus: " + friendlyDbError(err));
-  }
-}
-
-console.log("BINGKAI FAMILY Dashboard: modul events + sejarah siap.");
+btnCancelEvent?.
