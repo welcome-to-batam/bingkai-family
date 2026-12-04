@@ -222,3 +222,134 @@ if ("serviceWorker" in navigator) {
 
   console.log("[Install] PWA install button script siap");
 })();
+
+// ==================================
+// SHARE BUTTON
+// ==================================
+
+(function () {
+  const shareBtn = document.getElementById("shareBtn");
+  const sharePopup = document.getElementById("sharePopup");
+  const shareOverlay = document.getElementById("shareOverlay");
+  const shareClose = document.getElementById("shareClose");
+  const shareNative = document.getElementById("shareNative");
+  const shareOptions = document.querySelectorAll(".share-option");
+
+  if (!shareBtn || !sharePopup) return;
+
+  // Share data
+  const shareData = {
+    title: "BINGKAI FAMILY",
+    text: "Satu Keluarga, Sejuta Kenangan. Kunjungi pohon keluarga digital kami!",
+    url: window.location.href
+  };
+
+  // Cek apakah browser support native share
+  if (navigator.share && shareNative) {
+    shareNative.hidden = false;
+  }
+
+  // Buka popup saat tombol share diklik
+  shareBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+    sharePopup.classList.add("active");
+    sharePopup.hidden = false;
+  });
+
+  // Tutup popup
+  function closeSharePopup() {
+    sharePopup.classList.remove("active");
+    setTimeout(() => { sharePopup.hidden = true; }, 300);
+  }
+
+  shareClose.addEventListener("click", closeSharePopup);
+  shareOverlay.addEventListener("click", closeSharePopup);
+
+  // ESC untuk tutup
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && sharePopup.classList.contains("active")) {
+      closeSharePopup();
+    }
+  });
+
+  // Build share URLs untuk setiap platform
+  function getShareUrl(platform) {
+    const url = encodeURIComponent(shareData.url);
+    const text = encodeURIComponent(shareData.text);
+
+    switch (platform) {
+      case "whatsapp":
+        return "https://wa.me/?text=" + text + "%20" + url;
+      case "facebook":
+        return "https://www.facebook.com/sharer/sharer.php?u=" + url;
+      case "twitter":
+        return "https://twitter.com/intent/tweet?url=" + url + "&text=" + text;
+      case "telegram":
+        return "https://t.me/share/url?url=" + url + "&text=" + text;
+      case "email":
+        return "mailto:?subject=" + encodeURIComponent(shareData.title) +
+               "&body=" + text + "%0A%0A" + url;
+      default:
+        return "#";
+    }
+  }
+
+  // Wire setiap share option
+  shareOptions.forEach(function (option) {
+    option.addEventListener("click", function (e) {
+      e.preventDefault();
+      const platform = option.dataset.platform;
+
+      if (platform === "copy") {
+        // Salin link ke clipboard
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(shareData.url).then(function () {
+            option.querySelector("small").textContent = "✅ Tersalin!";
+            setTimeout(function () {
+              option.querySelector("small").textContent = "Salin Link";
+              closeSharePopup();
+            }, 1500);
+          }).catch(function () {
+            alert("Gagal salin link. Copy manual: " + shareData.url);
+          });
+        } else {
+
+        // Fallback untuk browser lama
+          var textarea = document.createElement("textarea");
+          textarea.value = shareData.url;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand("copy");
+          document.body.removeChild(textarea);
+          option.querySelector("small").textContent = "✅ Tersalin!";
+          setTimeout(function () {
+          option.querySelector("small").textContent = "Salin Link";
+
+          closeSharePopup();
+          }, 1500);
+        }
+      } else {
+        // Buka share URL di tab baru
+        var shareUrl = getShareUrl(platform);
+        window.open(shareUrl, "_blank", "noopener,noreferrer,width=600,height=500");
+      }
+    });
+  });
+
+  // Native share button (kalau browser support)
+  if (shareNative) {
+    shareNative.addEventListener("click", async function () {
+      try {
+        await navigator.share(shareData);
+
+      closeSharePopup();
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("[Share] Native share error:", err);
+        }
+      }
+    });
+  }
+
+  console.log("[Share] Share button siap");
+})();
