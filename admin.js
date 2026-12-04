@@ -1434,6 +1434,88 @@ onAuthStateChanged(auth, (user) => {
 });
 
 // =========================================================
+// UBAH EMAIL
+// =========================================================
+
+changeEmailForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const user = auth.currentUser;
+  if (!user) {
+    setEmailStatus("Sesi habis. Silakan login ulang.", "error");
+    return;
+  }
+
+  const currentPassword = document.getElementById("emailCurrentPassword").value;
+   const newEmailVal = document.getElementById("newEmail").value.trim();
+
+  if (!currentPassword || !newEmailVal) {
+    setEmailStatus("Password saat ini dan email baru wajib diisi.", "error");
+    return;
+  }
+
+  if (newEmailVal === user.email) {
+    setEmailStatus("Email baru sama dengan email saat ini.", "error");
+    return;
+  }
+
+  btnChangeEmail.disabled = true;
+
+  btnChangeEmail.textContent = "Mengirim...";
+  setEmailStatus("Memverifikasi password...", "");
+
+  try {
+    // 1) Re-authenticate dengan password saat ini
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    setEmailStatus("Password terverifikasi. Mengirim email verifikasi...", "");
+
+    // 2) Coba verifyBeforeUpdateEmail (recommended by Firebase)
+    //    Ini kirim email verifikasi ke alamat baru. User klik link → email berubah.
+    try {
+      await verifyBeforeUpdateEmail(user, newEmailVal);
+      setEmailStatus(
+        "✅ Email verifikasi telah dikirim ke " + newEmailVal + ". " +
+        "Buka inbox email baru tersebut, klik link verifikasi untuk menyelesaikan perubahan email. " +
+        "Setelah verifikasi, login berikutnya pakai email baru.",
+        "success"
+      );
+
+     changeEmailForm.reset();
+    } catch (verifyErr) {
+      // Fallback: kalau verifyBeforeUpdateEmail gagal, coba updateEmail langsung
+      console.warn("[Akun] verifyBeforeUpdateEmail gagal, coba updateEmail:", verifyErr);
+      try {
+        await updateEmail(user, newEmailVal);
+        // Sukses langsung
+        if (currentEmailEl) currentEmailEl.textContent = newEmailVal;
+        if (adminUser) adminUser.textContent = "👤 " + newEmailVal;
+        setEmailStatus(
+          "✅ Email berhasil diubah ke " + newEmailVal + ". " +
+          "Login berikutnya pakai email baru.",
+          "success"
+        );
+        changeEmailForm.reset();
+      } catch (updateErr) {
+        console.error("[Akun] updateEmail juga gagal:", updateErr);
+        throw updateErr;
+      }
+    }
+  } catch (err) {
+    console.error("[Akun] Change email error:", err);
+    const errCode = err.code || "unknown";
+    setEmailStatus(
+      "❌ " + friendlyAuthError(errCode) +
+      " (kode error: " + errCode + ")",
+      "error"
+    );
+  } finally {
+    btnChangeEmail.disabled = false;
+    btnChangeEmail.textContent = "Ubah Email";
+  }
+});
+
+// =========================================================
 // UBAH PASSWORD
 // =========================================================
 
@@ -1460,7 +1542,7 @@ changePasswordForm?.addEventListener("submit", async (e) => {
     return;
   }
 
-  if (newPasswordVal !== confirmPassword) {
+   if (newPasswordVal !== confirmPassword) {
     setPasswordStatus("Password baru dan konfirmasi tidak cocok.", "error");
     return;
   }
@@ -1484,7 +1566,8 @@ changePasswordForm?.addEventListener("submit", async (e) => {
     await updatePassword(user, newPasswordVal);
 
     setPasswordStatus("✅ Password berhasil diubah! Login berikutnya pakai password baru.", "success");
-    changePasswordForm.reset();
+
+   changePasswordForm.reset();
   } catch (err) {
     console.error("[Akun] Change password error:", err);
     setPasswordStatus("❌ " + friendlyAuthError(err.code || err.message), "error");
@@ -1496,7 +1579,8 @@ changePasswordForm?.addEventListener("submit", async (e) => {
 
 function setEmailStatus(msg, type) {
   if (!emailChangeStatus) return;
-  emailChangeStatus.textContent = msg;
+
+emailChangeStatus.textContent = msg;
   emailChangeStatus.className = "upload-status" + (type ? " " + type : "");
 }
 
@@ -1516,7 +1600,7 @@ function friendlyAuthError(code) {
     "auth/invalid-email": "Format email tidak valid.",
     "auth/email-already-in-use": "Email baru sudah dipakai akun lain.",
     "auth/weak-password": "Password baru terlalu lemah (minimal 6 karakter).",
-    "auth/requires-recent-login": "Sesi sudah lama. Login ulang lalu coba lagi.",
+     "auth/requires-recent-login": "Sesi sudah lama. Login ulang lalu coba lagi.",
     "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi nanti.",
     "auth/network-request-failed": "Gangguan jaringan. Periksa koneksi internet.",
     "auth/user-not-found": "Akun tidak ditemukan.",
