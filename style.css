@@ -986,3 +986,161 @@ a {
     display: none !important;
   }
 }
+
+/* =================================
+   SHARE POPUP
+   ================================= */
+
+.share-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: none;
+  place-items: center;
+  padding: 20px;
+}
+
+.share-popup.active {
+  display: grid;
+}
+
+.share-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(38,61,53,.7);
+  backdrop-filter: blur(4px);
+}
+
+.share-card {
+  position: relative;
+  background: white;
+  border-radius: 20px;
+  padding: 24px 20px;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  animation: share-slide-up .3s ease;
+}
+
+@keyframes share-slide-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.share-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.share-header h3 {
+  color: var(--green);
+  font-family: Georgia, serif;
+  font-size: 20px;
+  margin: 0;
+}
+
+.share-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--green-light);
+  color: var(--green);
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: .2s;
+}
+
+.share-close:hover {
+  background: var(--green);
+  color: white;
+}
+
+.share-desc {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.share-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.share-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+  padding: 10px 4px;
+  border-radius: 12px;
+  transition: .2s;
+}
+
+.share-option:hover {
+  background: var(--cream);
+  transform: translateY(-2px);
+}
+
+.share-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15);
+}
+
+.share-option small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+}
+
+.share-native-btn {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid var(--green);
+  border-radius: 25px;
+  background: white;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  font-family: inherit;
+  transition: .2s;
+}
+
+.share-native-btn:hover {
+  background: var(--green);
+  color: white;
+}
+
+/* Mobile: share options tetap 3 kolom, icon lebih kecil */
+@media (max-width: 380px) {
+  .share-options {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .share-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .share-option small {
+    font-size: 10px;
+  }
+}
