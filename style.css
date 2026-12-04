@@ -483,7 +483,7 @@ a {
 
 .tree-section > .btn-primary {
   margin-top: 30px;
-   }
+}
 
 /* ALBUM */
 
@@ -494,15 +494,22 @@ a {
 }
 
 .album-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 18px;
   max-width: 1100px;
   margin: 0 auto 30px;
 }
 
+/* Foto di beranda: max 400px, centered */
+.album-grid .album-photo {
+  width: 100%;
+  max-width: 400px;
+}
+
 .album-empty {
-  grid-column: 1 / -1;
+  width: 100%;
   text-align: center;
   color: var(--muted);
   font-size: 14px;
@@ -562,8 +569,11 @@ a {
   }
 
   .album-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
+  }
+
+  .album-grid .album-photo {
+    max-width: 100%;
   }
 }
 
@@ -593,7 +603,7 @@ a {
   text-decoration: none;
   color: inherit;
   display: block;
-}
+   }
 
 .feature-card:hover {
   transform: translateY(-7px);
@@ -692,7 +702,7 @@ a {
     padding: 12px 5%;
   }
 
-  .brand strong {
+.brand strong {
     font-size: 14px;
   }
 
@@ -874,7 +884,7 @@ a {
 
 /* =================================
    PWA INSTALL BUTTON (Mengambang)
-   Animasi: hijau gelap ↔ hijau terang berjalan + shimmer putih + glow bergantian
+   Animasi: biru ↔ merah berjalan + shimmer putih + glow bergantian
    ================================= */
 
 .pwa-install-btn {
