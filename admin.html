@@ -400,6 +400,28 @@
       </div>
     </div>
 
+    <!-- Ubah Email -->
+    <div class="gen-form-container">
+      <div class="gen-list-header">
+        <h3>📧 Ubah Email Admin</h3>
+      </div>
+      <form id="changeEmailForm" class="gen-form">
+        <label class="full-width">
+          <span>Password Saat Ini *</span>
+          <input type="password" id="emailCurrentPassword" placeholder="Masukkan password saat ini" required autocomplete="current-password">
+          <small>Wajib untuk keamanan — verifikasi bahwa kamu pemilik akun</small>
+        </label>
+        <label class="full-width">
+          <span>Email Baru *</span>
+          <input type="email" id="newEmail" placeholder="admin-baru@bingkai.family" required autocomplete="email">
+        </label>
+        <div class="form-actions">
+          <button type="submit" id="btnChangeEmail" class="btn-primary">Ubah Email</button>
+        </div>
+        <div class="upload-status" id="emailChangeStatus" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+
     <!-- Ubah Password -->
     <div class="gen-form-container">
       <div class="gen-list-header">
@@ -433,15 +455,25 @@
       </div>
       <div class="account-info">
         <p style="font-size: 13px; color: var(--text); line-height: 1.7; margin-bottom: 10px;">
-          <strong>Catatan penting:</strong>
+          <strong>Cara ubah email:</strong>
+        </p>
+        <ol style="font-size: 12px; color: var(--muted); line-height: 1.8; padding-left: 20px;">
+          <li>Masukkan password saat ini + email baru → klik "Ubah Email"</li>
+          <li>Firebase kirim <strong>email verifikasi</strong> ke alamat email baru</li>
+          <li>Buka inbox email baru, klik link verifikasi di email tersebut</li>
+          <li>Email berubah. Login berikutnya pakai email baru + password yang sama</li>
+        </ol>
+        <p style="font-size: 13px; color: var(--text); line-height: 1.7; margin: 15px 0 10px;">
+          <strong>Cara ubah password:</strong>
         </p>
         <ul style="font-size: 12px; color: var(--muted); line-height: 1.8; padding-left: 20px;">
-          <li>Ubah email/password butuh <strong>password saat ini</strong> untuk verifikasi keamanan.</li>
-          <li>Kalau email diubah, login berikutnya pakai email baru.</li>
-          <li>Kalau password diubah, login berikutnya pakai password baru.</li>
+          <li>Masukkan password saat ini + password baru + konfirmasi → klik "Ubah Password"</li>
+          <li>Password langsung berubah. Login berikutnya pakai password baru.</li>
           <li>Password minimal <strong>6 karakter</strong>.</li>
-          <li>Kalau lupa password dan tidak bisa login, reset via <strong>Firebase Console → Authentication → Users → Reset password</strong>.</li>
         </ul>
+        <p style="font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 12px;">
+          💡 <strong>Kalau lupa password dan tidak bisa login</strong>: reset via Firebase Console → Authentication → Users → klik user → Reset password.
+        </p>
       </div>
     </div>
 
