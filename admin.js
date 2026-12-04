@@ -1434,60 +1434,6 @@ onAuthStateChanged(auth, (user) => {
 });
 
 // =========================================================
-// UBAH EMAIL
-// =========================================================
-
-changeEmailForm?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const user = auth.currentUser;
-  if (!user) {
-    setEmailStatus("Sesi habis. Silakan login ulang.", "error");
-    return;
-  }
-
-  const currentPassword = document.getElementById("emailCurrentPassword").value;
-  const newEmailVal = document.getElementById("newEmail").value.trim();
-
-  if (!currentPassword || !newEmailVal) {
-    setEmailStatus("Password saat ini dan email baru wajib diisi.", "error");
-    return;
-  }
-
-  if (newEmailVal === user.email) {
-    setEmailStatus("Email baru sama dengan email saat ini.", "error");
-    return;
-  }
-
-  btnChangeEmail.disabled = true;
-  btnChangeEmail.textContent = "Mengubah...";
-  setEmailStatus("Memverifikasi password...", "");
-
-  try {
-    // 1) Re-authenticate dengan password saat ini
-    const credential = EmailAuthProvider.credential(user.email, currentPassword);
-    await reauthenticateWithCredential(user, credential);
-    setEmailStatus("Password terverifikasi. Mengubah email...", "");
-
-    // 2) Update email
-    await updateEmail(user, newEmailVal);
-
-    // 3) Update tampilan
-    if (currentEmailEl) currentEmailEl.textContent = newEmailVal;
-    if (adminUser) adminUser.textContent = "👤 " + newEmailVal;
-
-    setEmailStatus("✅ Email berhasil diubah ke " + newEmailVal + ". Login berikutnya pakai email baru.", "success");
-    changeEmailForm.reset();
-  } catch (err) {
-    console.error("[Akun] Change email error:", err);
-    setEmailStatus("❌ " + friendlyAuthError(err.code || err.message), "error");
-  } finally {
-    btnChangeEmail.disabled = false;
-    btnChangeEmail.textContent = "Ubah Email";
-  }
-});
-
-// =========================================================
 // UBAH PASSWORD
 // =========================================================
 
