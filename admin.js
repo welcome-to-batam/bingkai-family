@@ -981,7 +981,6 @@ genForm?.addEventListener("submit", async (e) => {
     alert("ID hanya boleh huruf, angka, dan tanda hubung. Tanpa spasi.");
     return;
   }
-
   const title = document.getElementById("genTitle").value.trim();
   if (!title) {
     alert("Judul wajib diisi.");
@@ -993,8 +992,7 @@ genForm?.addEventListener("submit", async (e) => {
     title: title,
     subtitle: document.getElementById("genSubtitle").value.trim(),
     period: document.getElementById("genPeriod").value.trim(),
-
-     order: parseInt(document.getElementById("genOrder").value) || 1,
+    order: parseInt(document.getElementById("genOrder").value) || 1,
     story: document.getElementById("genStory").value.trim(),
     quote: document.getElementById("genQuote").value.trim(),
     quoteAuthor: document.getElementById("genQuoteAuthor").value.trim(),
@@ -1141,4 +1139,445 @@ const btnSaveEvent = document.getElementById("btnSaveEvent");
 let editingEventId = null;
 
 btnAddEvent?.addEventListener("click", () => showEventForm(null));
-btnCancelEvent?.
+btnCancelEvent?.addEventListener("click", cancelEventForm);
+btnCancelEvent2?.addEventListener("click", cancelEventForm);
+
+async function loadEvents() {
+  if (!eventList) return;
+  eventList.innerHTML = '<div class="gen-empty">Memuat acara...</div>';
+
+  try {
+    const snap = await get(ref(db, "events"));
+
+    if (!snap.exists()) {
+      eventList.innerHTML =
+        '<div class="gen-empty">Belum ada acara. Klik "+ Tambah Acara" untuk membuat.</div>';
+      return;
+    }
+
+    const events = [];
+    snap.forEach((child) => {
+      events.push({ id: child.key, ...child.val() });
+    });
+
+    // Sort by date
+    events.sort((a, b) => {
+      const da = a.date || "";
+      const db = b.date || "";
+      return da.localeCompare(db);
+    });
+
+    eventList.innerHTML = "";
+    events.forEach((e) => {
+      const card = document.createElement("div");
+      card.className = "gen-list-card";
+      const typeLabel = {
+        birthday: "🎂 Ulang Tahun",
+        anniversary: "💍 Anniversary",
+        reunion: "👨‍👩‍👧‍👦 Reuni",
+        other: "📅 Acara"
+      }[e.type] || "📅 Acara";
+
+      card.innerHTML = `
+        <div class="gen-list-info">
+          <strong>${escapeHtml(e.title || "(tanpa judul)")}</strong>
+          <span>${escapeHtml(e.date || "")} • ${escapeHtml(typeLabel)}</span>
+          <small>${e.yearly ? "Ulang tahunan • " : ""}${escapeHtml(e.description || "")}</small>
+        </div>
+        <div class="gen-list-actions">
+          <button type="button" class="btn-edit">Edit</button>
+          <button type="button" class="btn-delete">Hapus</button>
+        </div>
+      `;
+      card.querySelector(".btn-edit").addEventListener("click", () => showEventForm(e));
+      card.querySelector(".btn-delete").addEventListener("click", () => deleteEvent(e.id, e.title));
+      eventList.appendChild(card);
+    });
+  } catch (err) {
+    console.error("[Events] Load error:", err);
+    eventList.innerHTML =
+      '<div class="gen-empty">Gagal memuat: ' + friendlyDbError(err) + "</div>";
+  }
+}
+
+function showEventForm(event) {
+  if (eventListContainer) eventListContainer.hidden = true;
+  eventFormContainer.hidden = false;
+
+  eventFormTitle.textContent = event ? "Edit Acara" : "Tambah Acara Baru";
+  editingEventId = event ? event.id : null;
+
+  document.getElementById("eventDate").value = event ? (event.date || "") : "";
+  document.getElementById("eventType").value = event ? (event.type || "other") : "other";
+  document.getElementById("eventTitle").value = event ? (event.title || "") : "";
+  document.getElementById("eventDesc").value = event ? (event.description || "") : "";
+  document.getElementById("eventYearly").checked = event ? !!event.yearly : false;
+}
+
+function cancelEventForm() {
+  if (eventListContainer) eventListContainer.hidden = false;
+  eventFormContainer.hidden = true;
+  editingEventId = null;
+}
+
+eventForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const data = {
+    date: document.getElementById("eventDate").value,
+    type: document.getElementById("eventType").value,
+    title: document.getElementById("eventTitle").value.trim(),
+    description: document.getElementById("eventDesc").value.trim(),
+    yearly: document.getElementById("eventYearly").checked,
+    createdAt: Date.now()
+  };
+
+  if (!data.date || !data.title) {
+    alert("Tanggal dan judul wajib diisi.");
+    return;
+  }
+
+  btnSaveEvent.disabled = true;
+  btnSaveEvent.textContent = "Menyimpan...";
+
+  try {
+    if (editingEventId) {
+      await set(ref(db, "events/" + editingEventId), data);
+    } else {
+      const newRef = push(ref(db, "events"));
+      await set(newRef, data);
+    }
+    alert("Acara berhasil disimpan!");
+    cancelEventForm();
+    loadEvents();
+  } catch (err) {
+    alert("Gagal menyimpan: " + friendlyDbError(err));
+  } finally {
+    btnSaveEvent.disabled = false;
+    btnSaveEvent.textContent = "Simpan Acara";
+  }
+});
+
+async function deleteEvent(id, title) {
+  if (!confirm('Hapus acara "' + (title || id) + '"?')) return;
+  try {
+    await remove(ref(db, "events/" + id));
+    loadEvents();
+  } catch (err) {
+    alert("Gagal menghapus: " + friendlyDbError(err));
+  }
+}
+
+// =========================================================
+// 12. HISTORY ARTICLES CRUD (Sejarah Keluarga)
+// =========================================================
+
+const articleList = document.getElementById("articleList");
+const articleListContainer = document.querySelector("#tab-sejarah .gen-list-container");
+const articleFormContainer = document.getElementById("articleFormContainer");
+const articleForm = document.getElementById("articleForm");
+const articleFormTitle = document.getElementById("articleFormTitle");
+const btnAddArticle = document.getElementById("btnAddArticle");
+const btnCancelArticle = document.getElementById("btnCancelArticle");
+const btnCancelArticle2 = document.getElementById("btnCancelArticle2");
+const btnSaveArticle = document.getElementById("btnSaveArticle");
+
+let editingArticleId = null;
+
+btnAddArticle?.addEventListener("click", () => showArticleForm(null));
+btnCancelArticle?.addEventListener("click", cancelArticleForm);
+btnCancelArticle2?.addEventListener("click", cancelArticleForm);
+
+async function loadArticles() {
+  if (!articleList) return;
+  articleList.innerHTML = '<div class="gen-empty">Memuat artikel...</div>';
+
+  try {
+    const snap = await get(ref(db, "history"));
+
+    if (!snap.exists()) {
+      articleList.innerHTML =
+        '<div class="gen-empty">Belum ada artikel. Klik "+ Tambah Artikel" untuk membuat.</div>';
+      return;
+    }
+
+    const articles = [];
+    snap.forEach((child) => {
+      articles.push({ id: child.key, ...child.val() });
+    });
+
+    articles.sort((a, b) => {
+      const ta = a.createdAt || 0;
+      const tb = b.createdAt || 0;
+      return tb - ta;
+    });
+
+    articleList.innerHTML = "";
+    articles.forEach((a) => {
+      const card = document.createElement("div");
+      card.className = "gen-list-card";
+      const dateStr = a.createdAt
+        ? new Date(a.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+        : "";
+
+      card.innerHTML = `
+        <div class="gen-list-info">
+          <strong>${escapeHtml(a.title || "(tanpa judul)")}</strong>
+          ${a.category ? `<span>${escapeHtml(a.category)}</span>` : ""}
+          <small>${escapeHtml(dateStr)} • ${escapeHtml(a.excerpt || "").slice(0, 60)}${(a.excerpt || "").length > 60 ? "..." : ""}</small>
+        </div>
+        <div class="gen-list-actions">
+          <button type="button" class="btn-edit">Edit</button>
+          <button type="button" class="btn-delete">Hapus</button>
+        </div>
+      `;
+      card.querySelector(".btn-edit").addEventListener("click", () => showArticleForm(a));
+      card.querySelector(".btn-delete").addEventListener("click", () => deleteArticle(a.id, a.title));
+      articleList.appendChild(card);
+    });
+  } catch (err) {
+    console.error("[Articles] Load error:", err);
+    articleList.innerHTML =
+      '<div class="gen-empty">Gagal memuat: ' + friendlyDbError(err) + "</div>";
+  }
+}
+
+function showArticleForm(article) {
+  if (articleListContainer) articleListContainer.hidden = true;
+  articleFormContainer.hidden = false;
+
+  articleFormTitle.textContent = article ? "Edit Artikel" : "Tambah Artikel Baru";
+  editingArticleId = article ? article.id : null;
+
+  document.getElementById("articleTitle").value = article ? (article.title || "") : "";
+  document.getElementById("articleCategory").value = article ? (article.category || "asal-usul") : "asal-usul";
+  document.getElementById("articleExcerpt").value = article ? (article.excerpt || "") : "";
+  document.getElementById("articleBody").value = article ? (article.body || "") : "";
+}
+
+function cancelArticleForm() {
+  if (articleListContainer) articleListContainer.hidden = false;
+  articleFormContainer.hidden = true;
+  editingArticleId = null;
+}
+
+articleForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const user = auth.currentUser;
+  const data = {
+    title: document.getElementById("articleTitle").value.trim(),
+    category: document.getElementById("articleCategory").value,
+    excerpt: document.getElementById("articleExcerpt").value.trim(),
+    body: document.getElementById("articleBody").value.trim(),
+    author: user ? user.email : "admin",
+    createdAt: Date.now()
+  };
+
+  if (!data.title || !data.body) {
+    alert("Judul dan isi artikel wajib diisi.");
+    return;
+  }
+
+  btnSaveArticle.disabled = true;
+  btnSaveArticle.textContent = "Menyimpan...";
+
+  try {
+    if (editingArticleId) {
+      await set(ref(db, "history/" + editingArticleId), data);
+    } else {
+      const newRef = push(ref(db, "history"));
+      await set(newRef, data);
+    }
+    alert("Artikel berhasil disimpan!");
+    cancelArticleForm();
+    loadArticles();
+  } catch (err) {
+    alert("Gagal menyimpan: " + friendlyDbError(err));
+  } finally {
+    btnSaveArticle.disabled = false;
+    btnSaveArticle.textContent = "Simpan Artikel";
+  }
+});
+
+async function deleteArticle(id, title) {
+  if (!confirm('Hapus artikel "' + (title || id) + '"?')) return;
+  try {
+    await remove(ref(db, "history/" + id));
+    loadArticles();
+  } catch (err) {
+     alert("Gagal menghapus: " + friendlyDbError(err));
+  }
+}
+
+console.log("BINGKAI FAMILY Dashboard: modul events + sejarah siap.");
+
+// =========================================================
+// 13. ACCOUNT SETTINGS — Ubah Email & Password Admin
+// =========================================================
+
+const currentEmailEl = document.getElementById("currentEmail");
+const currentUidEl = document.getElementById("currentUid");
+const changeEmailForm = document.getElementById("changeEmailForm");
+const changePasswordForm = document.getElementById("changePasswordForm");
+const btnChangeEmail = document.getElementById("btnChangeEmail");
+const btnChangePassword = document.getElementById("btnChangePassword");
+const emailChangeStatus = document.getElementById("emailChangeStatus");
+const passwordChangeStatus = document.getElementById("passwordChangeStatus");
+
+// Update info akun saat auth state berubah
+onAuthStateChanged(auth, (user) => {
+  if (user && currentEmailEl) {
+    currentEmailEl.textContent = user.email || "(tidak ada email)";
+    if (currentUidEl) currentUidEl.textContent = user.uid;
+  }
+});
+
+// =========================================================
+// UBAH EMAIL
+// =========================================================
+
+changeEmailForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const user = auth.currentUser;
+  if (!user) {
+    setEmailStatus("Sesi habis. Silakan login ulang.", "error");
+    return;
+  }
+
+  const currentPassword = document.getElementById("emailCurrentPassword").value;
+  const newEmailVal = document.getElementById("newEmail").value.trim();
+
+  if (!currentPassword || !newEmailVal) {
+    setEmailStatus("Password saat ini dan email baru wajib diisi.", "error");
+    return;
+  }
+
+  if (newEmailVal === user.email) {
+    setEmailStatus("Email baru sama dengan email saat ini.", "error");
+    return;
+  }
+
+  btnChangeEmail.disabled = true;
+  btnChangeEmail.textContent = "Mengubah...";
+  setEmailStatus("Memverifikasi password...", "");
+
+  try {
+    // 1) Re-authenticate dengan password saat ini
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    setEmailStatus("Password terverifikasi. Mengubah email...", "");
+
+    // 2) Update email
+    await updateEmail(user, newEmailVal);
+
+    // 3) Update tampilan
+    if (currentEmailEl) currentEmailEl.textContent = newEmailVal;
+    if (adminUser) adminUser.textContent = "👤 " + newEmailVal;
+
+    setEmailStatus("✅ Email berhasil diubah ke " + newEmailVal + ". Login berikutnya pakai email baru.", "success");
+    changeEmailForm.reset();
+  } catch (err) {
+    console.error("[Akun] Change email error:", err);
+    setEmailStatus("❌ " + friendlyAuthError(err.code || err.message), "error");
+  } finally {
+    btnChangeEmail.disabled = false;
+    btnChangeEmail.textContent = "Ubah Email";
+  }
+});
+
+// =========================================================
+// UBAH PASSWORD
+// =========================================================
+
+changePasswordForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const user = auth.currentUser;
+  if (!user) {
+    setPasswordStatus("Sesi habis. Silakan login ulang.", "error");
+    return;
+  }
+
+  const currentPassword = document.getElementById("passCurrentPassword").value;
+  const newPasswordVal = document.getElementById("newPassword").value;
+  const confirmPassword = document.getElementById("confirmNewPassword").value;
+
+  if (!currentPassword || !newPasswordVal || !confirmPassword) {
+    setPasswordStatus("Semua field wajib diisi.", "error");
+    return;
+  }
+
+  if (newPasswordVal.length < 6) {
+    setPasswordStatus("Password baru minimal 6 karakter.", "error");
+    return;
+  }
+
+  if (newPasswordVal !== confirmPassword) {
+    setPasswordStatus("Password baru dan konfirmasi tidak cocok.", "error");
+    return;
+  }
+
+  if (newPasswordVal === currentPassword) {
+    setPasswordStatus("Password baru tidak boleh sama dengan password saat ini.", "error");
+    return;
+  }
+
+  btnChangePassword.disabled = true;
+  btnChangePassword.textContent = "Mengubah...";
+  setPasswordStatus("Memverifikasi password...", "");
+
+  try {
+    // 1) Re-authenticate dengan password saat ini
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    setPasswordStatus("Password terverifikasi. Mengubah password...", "");
+
+    // 2) Update password
+    await updatePassword(user, newPasswordVal);
+
+    setPasswordStatus("✅ Password berhasil diubah! Login berikutnya pakai password baru.", "success");
+    changePasswordForm.reset();
+  } catch (err) {
+    console.error("[Akun] Change password error:", err);
+    setPasswordStatus("❌ " + friendlyAuthError(err.code || err.message), "error");
+  } finally {
+    btnChangePassword.disabled = false;
+    btnChangePassword.textContent = "Ubah Password";
+  }
+});
+
+function setEmailStatus(msg, type) {
+  if (!emailChangeStatus) return;
+  emailChangeStatus.textContent = msg;
+  emailChangeStatus.className = "upload-status" + (type ? " " + type : "");
+}
+
+function setPasswordStatus(msg, type) {
+  if (!passwordChangeStatus) return;
+  passwordChangeStatus.textContent = msg;
+  passwordChangeStatus.className = "upload-status" + (type ? " " + type : "");
+}
+
+/**
+ * Translate Firebase Auth error code ke pesan Indonesia.
+ */
+function friendlyAuthError(code) {
+  const map = {
+    "auth/wrong-password": "Password saat ini salah.",
+    "auth/invalid-credential": "Password saat ini salah.",
+    "auth/invalid-email": "Format email tidak valid.",
+    "auth/email-already-in-use": "Email baru sudah dipakai akun lain.",
+    "auth/weak-password": "Password baru terlalu lemah (minimal 6 karakter).",
+    "auth/requires-recent-login": "Sesi sudah lama. Login ulang lalu coba lagi.",
+    "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi nanti.",
+    "auth/network-request-failed": "Gangguan jaringan. Periksa koneksi internet.",
+    "auth/user-not-found": "Akun tidak ditemukan.",
+    "auth/user-disabled": "Akun dinonaktifkan.",
+    "auth/operation-not-allowed": "Operasi tidak diizinkan.",
+  };
+  return map[code] || code || "Terjadi kesalahan.";
+}
+
+console.log("BINGKAI FAMILY Dashboard: modul akun siap.");
